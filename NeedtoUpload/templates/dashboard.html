@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vulnerability Remediation Platform - Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.7.0/dist/chart.min.js"></script>
+    <style>
+        :root {
+            --primary: #4a90e2;
+            --success: #2ecc71;
+            --warning: #f39c12;
+            --danger: #e74c3c;
+            --dark: #2c3e50;
+            --light: #ecf0f1;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        .navbar {
+            background: rgba(0, 0, 0, 0.8) !important;
+            box-shadow: 0 2px 15px rgba(0, 0, 0, 0.3);
+        }
+        
+        .navbar-brand {
+            font-weight: 700;
+            font-size: 1.5rem;
+            color: #667eea !important;
+        }
+        
+        .container-main {
+            margin-top: 30px;
+            margin-bottom: 30px;
+        }
+        
+        .card {
+            border: none;
+            border-radius: 15px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+        
+        .card-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 20px;
+            font-weight: 700;
+        }
+        
+        .workflow-section {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+        }
+        
+        .workflow-title {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--dark);
+            margin-bottom: 25px;
+        }
+        
+        .workflow-steps {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        
+        .step-button {
+            flex: 1;
+            min-width: 110px;
+            padding: 12px 15px;
+            border: 2px solid var(--light);
+            border-radius: 10px;
+            background: white;
+            color: var(--dark);
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+            font-size: 0.8rem;
+        }
+        
+        .step-button:hover {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(74, 144, 226, 0.3);
+        }
+        
+        .step-button.completed {
+            background: var(--success);
+            color: white;
+            border-color: var(--success);
+        }
+        
+        .step-button.active {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+            box-shadow: 0 5px 15px rgba(74, 144, 226, 0.5);
+        }
+        
+        .step-button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .stat-card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            border-left: 4px solid var(--primary);
+        }
+        
+        .stat-card.danger {
+            border-left-color: var(--danger);
+        }
+        
+        .stat-card.warning {
+            border-left-color: var(--warning);
+        }
+        
+        .stat-card.success {
+            border-left-color: var(--success);
+        }
+        
+        .stat-number {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--primary);
+        }
+        
+        .stat-card.danger .stat-number {
+            color: var(--danger);
+        }
+        
+        .stat-card.warning .stat-number {
+            color: var(--warning);
+        }
+        
+        .stat-card.success .stat-number {
+            color: var(--success);
+        }
+        
+        .stat-label {
+            color: #7f8c8d;
+            font-size: 0.9rem;
+            margin-top: 8px;
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin-bottom: 30px;
+        }
+        
+        .alert-box {
+            background: #f8f9fa;
+            border-left: 4px solid var(--primary);
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        
+        .alert-box.success {
+            border-left-color: var(--success);
+            color: var(--success);
+        }
+        
+        .alert-box.error {
+            border-left-color: var(--danger);
+            color: var(--danger);
+        }
+        
+        .loading-spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .table {
+            margin-bottom: 0;
+        }
+        
+        .table thead th {
+            background: #f8f9fa;
+            color: #2c3e50;
+            font-weight: 700;
+            border-top: 2px solid #667eea;
+        }
+        
+        .table tbody tr:hover {
+            background-color: #f8f9fa;
+        }
+        
+        .badge-pill {
+            padding: 8px 14px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+        
+        .badge-critical {
+            background-color: #e74c3c;
+        }
+        
+        .badge-high {
+            background-color: #f39c12;
+        }
+        
+        .badge-medium {
+            background-color: #2ecc71;
+        }
+        
+        .badge-info {
+            background-color: #3498db;
+        }
+        
+        .nav-pills .nav-link.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        .footer {
+            background: rgba(0, 0, 0, 0.8);
+            color: #bbb;
+            padding: 20px;
+            text-align: center;
+            margin-top: 50px;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="/">
+                <i class="fas fa-shield-alt"></i> VulnOp Dashboard
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link active" href="/">Dashboard</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/tables">Data Tables</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid container-main">
+        <div class="workflow-section">
+            <h1 class="workflow-title">
+                <i class="fas fa-cogs"></i> Vulnerability Remediation Workflow
+            </h1>
+            
+            <div id="alertBox" style="display: none;" class="alert-box"></div>
+            
+            <div class="workflow-steps">
+                <button class="step-button" onclick="executeStep(0)" id="btn-0">
+                    <i class="fas fa-database"></i><br>Initialize
+                </button>
+                <button class="step-button" onclick="executeStep(1)" id="btn-1" disabled>
+                    <i class="fas fa-download"></i><br>Ingest
+                </button>
+                <button class="step-button" onclick="executeStep(2)" id="btn-2" disabled>
+                    <i class="fas fa-tags"></i><br>Classify
+                </button>
+                <button class="step-button" onclick="executeStep(3)" id="btn-3" disabled>
+                    <i class="fas fa-chart-line"></i><br>Risk
+                </button>
+                <button class="step-button" onclick="executeStep(4)" id="btn-4" disabled>
+                    <i class="fas fa-lightbulb"></i><br>Solution
+                </button>
+                <button class="step-button" onclick="executeStep(5)" id="btn-5" disabled>
+                    <i class="fas fa-brain"></i><br>ML Predict
+                </button>
+                <button class="step-button" onclick="executeStep(6)" id="btn-6" disabled>
+                    <i class="fas fa-layer-group"></i><br>Consolidate
+                </button>
+                <button class="step-button" onclick="executeStep(7)" id="btn-7" disabled>
+                    <i class="fas fa-ban"></i><br>Blockers
+                </button>
+                <button class="step-button" onclick="executeStep(8)" id="btn-8" disabled>
+                    <i class="fas fa-book"></i><br>Remediation
+                </button>
+            </div>
+            
+            <div style="text-align: center; margin: 20px 0;">
+                <button class="btn btn-lg btn-danger" onclick="resetWorkflow()">
+                    <i class="fas fa-redo"></i> Reset Workflow
+                </button>
+                <button class="btn btn-lg btn-primary" onclick="loadStats()" style="margin-left: 10px;">
+                    <i class="fas fa-sync"></i> Refresh Stats
+                </button>
+            </div>
+        </div>
+
+        <div class="stats-row" id="statsContainer">
+            <div class="stat-card success">
+                <div class="stat-number" id="stat-vulns">0</div>
+                <div class="stat-label">Total Vulnerabilities</div>
+            </div>
+            <div class="stat-card danger">
+                <div class="stat-number" id="stat-urgent">0</div>
+                <div class="stat-label">Urgent Risk</div>
+            </div>
+            <div class="stat-card warning">
+                <div class="stat-number" id="stat-blockers">0</div>
+                <div class="stat-label">With Blockers</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="stat-logs">0</div>
+                <div class="stat-label">Remediation Logs</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="stat-models">0</div>
+                <div class="stat-label">ML Models</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="stat-cases">0</div>
+                <div class="stat-label">Unresolved Cases</div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-lg-6">
+                <div class="card">
+                    <div class="card-header">Status Distribution</div>
+                    <div class="card-body">
+                        <div class="chart-container">
+                            <canvas id="statusChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <div class="card">
+                    <div class="card-header">CVSS Score Distribution</div>
+                    <div class="card-body">
+                        <div class="chart-container">
+                            <canvas id="cvssChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row mt-4">
+            <div class="col-lg-6">
+                <div class="card">
+                    <div class="card-header">Remediation Guides Resolution Steps</div>
+                    <div class="card-body">
+                        <div class="chart-container">
+                            <canvas id="remediationStepsChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <div class="card">
+                    <div class="card-header">Remediation Guides by Severity</div>
+                    <div class="card-body">
+                        <div class="chart-container">
+                            <canvas id="remediationGuidesChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row mt-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">
+                        <i class="fas fa-book"></i> Remediation Guides
+                    </div>
+                    <div class="card-body">
+                        <div style="overflow-x: auto;">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Guide ID</th>
+                                        <th>Title</th>
+                                        <th>Description</th>
+                                        <th>Steps Count</th>
+                                        <th>Severity</th>
+                                        <th>Estimated Time (hrs)</th>
+                                        <th>Success Rate</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="remediationGuidesBody">
+                                    <tr>
+                                        <td colspan="7" class="text-center text-muted py-3">
+                                            <span class="spinner-border spinner-border-sm"></span> Loading...
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row mt-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">Recent Activity</div>
+                    <div class="card-body">
+                        <div id="activityLog" style="max-height: 300px; overflow-y: auto;">
+                            <p class="text-muted">No activities yet. Execute workflow steps to see activity.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="footer">
+        <p>Vulnerability Operation Platform | Real-time Remediation Dashboard | © 2026</p>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let currentStep = -1;
+        let statusChart = null;
+        let cvssChart = null;
+        let remediationStepsChart = null;
+        let remediationGuidesChart = null;
+        const activityLog = [];
+
+        const endpoints = [
+            { url: '/api/workflow/init', name: 'Initialize' },
+            { url: '/api/workflow/ingest', name: 'Ingest' },
+            { url: '/api/workflow/classify', name: 'Classify' },
+            { url: '/api/workflow/risk', name: 'Risk Assessment' },
+            { url: '/api/workflow/solution_detection', name: 'Solution Detection' },
+            { url: '/api/workflow/ml_prediction', name: 'ML Prediction' },
+            { url: '/api/workflow/consolidation', name: 'Consolidation' },
+            { url: '/api/workflow/blockers', name: 'Blocker Detection' },
+            { url: '/api/workflow/remediation_guides', name: 'Remediation Guides' }
+        ];
+
+        async function executeStep(stepIndex) {
+            if (stepIndex !== currentStep + 1) {
+                showAlert('Execute steps in order!', 'error');
+                return;
+            }
+
+            const btn = document.getElementById(`btn-${stepIndex}`);
+            btn.disabled = true;
+            btn.classList.add('active');
+            btn.innerHTML = `<div class="loading-spinner"></div><br>Processing...`;
+
+            try {
+                const response = await fetch(endpoints[stepIndex].url, { method: 'POST' });
+                const data = await response.json();
+
+                if (data.status === 'success') {
+                    btn.classList.remove('active');
+                    btn.classList.add('completed');
+                    btn.innerHTML = `<i class="fas fa-check"></i><br>${endpoints[stepIndex].name.split(' ')[0]}`;
+                    addActivity(`✓ ${endpoints[stepIndex].name} completed`);
+                    
+                    currentStep = stepIndex;
+                    
+                    if (stepIndex + 1 < endpoints.length) {
+                        document.getElementById(`btn-${stepIndex + 1}`).disabled = false;
+                    }
+                    
+                    showAlert(`${endpoints[stepIndex].name} completed successfully!`, 'success');
+                    loadStats();
+                } else {
+                    showAlert(`Error: ${data.message}`, 'error');
+                    btn.disabled = false;
+                    btn.classList.remove('active');
+                }
+            } catch (error) {
+                showAlert(`Error: ${error.message}`, 'error');
+                btn.disabled = false;
+                btn.classList.remove('active');
+            }
+        }
+
+        async function loadStats() {
+            try {
+                const response = await fetch('/api/data/stats');
+                const stats = await response.json();
+
+                document.getElementById('stat-vulns').textContent = stats.total_vulnerabilities;
+                document.getElementById('stat-urgent').textContent = stats.urgent_vulnerabilities;
+                document.getElementById('stat-blockers').textContent = stats.with_blockers;
+                document.getElementById('stat-logs').textContent = stats.remediation_logs;
+                document.getElementById('stat-models').textContent = stats.ml_model_versions;
+                document.getElementById('stat-cases').textContent = stats.unresolved_cases;
+
+                // Update charts
+                updateCharts(stats);
+                loadRemediationGuides();
+            } catch (error) {
+                console.error('Error loading stats:', error);
+            }
+        }
+
+        function updateCharts(stats) {
+            // Status Distribution Chart
+            const statusCtx = document.getElementById('statusChart').getContext('2d');
+            if (statusChart) statusChart.destroy();
+            
+            statusChart = new Chart(statusCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(stats.status_distribution),
+                    datasets: [{
+                        data: Object.values(stats.status_distribution),
+                        backgroundColor: [
+                            '#3498db', '#2ecc71', '#f39c12', '#e74c3c', '#9b59b6'
+                        ]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom' }
+                    }
+                }
+            });
+
+            // CVSS Distribution Chart
+            const cvssCtx = document.getElementById('cvssChart').getContext('2d');
+            if (cvssChart) cvssChart.destroy();
+            
+            cvssChart = new Chart(cvssCtx, {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(stats.cvss_distribution),
+                    datasets: [{
+                        label: 'Count',
+                        data: Object.values(stats.cvss_distribution),
+                        backgroundColor: ['#e74c3c', '#f39c12', '#f1c40f']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom' }
+                    }
+                }
+            });
+
+            // Remediation Steps Chart
+            const remediationStepsCtx = document.getElementById('remediationStepsChart');
+            if (remediationStepsCtx && remediationStepsChart) {
+                remediationStepsChart.destroy();
+            }
+            
+            if (remediationStepsCtx) {
+                remediationStepsChart = new Chart(remediationStepsCtx.getContext('2d'), {
+                    type: 'bar',
+                    data: {
+                        labels: ['1-2 Steps', '3-4 Steps', '5-6 Steps', '7+ Steps'],
+                        datasets: [{
+                            label: 'Count',
+                            data: [stats.guides_1_2_steps || 0, stats.guides_3_4_steps || 0, stats.guides_5_6_steps || 0, stats.guides_7_plus_steps || 0],
+                            backgroundColor: ['#2ecc71', '#3498db', '#f39c12', '#e74c3c']
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { position: 'bottom' }
+                        }
+                    }
+                });
+            }
+
+            // Remediation Guides by Severity Chart
+            const remediationGuidesCtx = document.getElementById('remediationGuidesChart');
+            if (remediationGuidesCtx && remediationGuidesChart) {
+                remediationGuidesChart.destroy();
+            }
+            
+            if (remediationGuidesCtx) {
+                remediationGuidesChart = new Chart(remediationGuidesCtx.getContext('2d'), {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Critical', 'High', 'Medium', 'Low'],
+                        datasets: [{
+                            data: [
+                                stats.guides_critical || 0,
+                                stats.guides_high || 0,
+                                stats.guides_medium || 0,
+                                stats.guides_low || 0
+                            ],
+                            backgroundColor: ['#e74c3c', '#f39c12', '#3498db', '#2ecc71']
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { position: 'bottom' }
+                        }
+                    }
+                });
+            }
+        }
+
+        async function loadRemediationGuides() {
+            try {
+                const response = await fetch('/api/data/remediation-guides');
+                const guides = await response.json();
+                
+                const tbody = document.getElementById('remediationGuidesBody');
+                tbody.innerHTML = '';
+                
+                if (!guides || guides.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted">No remediation guides found</td></tr>';
+                    return;
+                }
+                
+                guides.forEach(guide => {
+                    const row = `
+                        <tr>
+                            <td><strong>${guide.id}</strong></td>
+                            <td>${guide.title}</td>
+                            <td>${guide.description}</td>
+                            <td><span class="badge badge-info">${guide.steps_count || 0}</span></td>
+                            <td><span class="badge badge-pill ${getSeverityClass(guide.severity)}">${guide.severity}</span></td>
+                            <td>${guide.estimated_time_hours || '-'}</td>
+                            <td>${((guide.success_rate || 0) * 100).toFixed(1)}%</td>
+                        </tr>
+                    `;
+                    tbody.insertAdjacentHTML('beforeend', row);
+                });
+            } catch (error) {
+                console.error('Error loading remediation guides:', error);
+                const tbody = document.getElementById('remediationGuidesBody');
+                tbody.innerHTML = '<tr><td colspan="7" class="text-center text-danger">Error loading guides</td></tr>';
+            }
+        }
+
+        function getSeverityClass(severity) {
+            const severityMap = {
+                'Critical': 'badge-critical',
+                'High': 'badge-high',
+                'Medium': 'badge-medium',
+                'Low': 'badge-medium'
+            };
+            return severityMap[severity] || 'badge-medium';
+        }
+
+        function showAlert(message, type) {
+            const box = document.getElementById('alertBox');
+            box.textContent = message;
+            box.className = `alert-box ${type}`;
+            box.style.display = 'block';
+            setTimeout(() => box.style.display = 'none', 3000);
+        }
+
+        function addActivity(message) {
+            const timestamp = new Date().toLocaleTimeString();
+            activityLog.unshift(`[${timestamp}] ${message}`);
+            
+            const logElement = document.getElementById('activityLog');
+            logElement.innerHTML = activityLog.map(log => `<p class="mb-2"><small>${log}</small></p>`).join('');
+        }
+
+        function resetWorkflow() {
+            currentStep = -1;
+            activityLog.length = 0;
+            
+            for (let i = 0; i < endpoints.length; i++) {
+                const btn = document.getElementById(`btn-${i}`);
+                btn.disabled = i > 0;
+                btn.classList.remove('completed', 'active');
+                const endpoint = endpoints[i];
+                btn.innerHTML = `<i class="fas fa-${getIcon(i)}"></i><br>${endpoint.name.split(' ')[0]}`;
+            }
+            
+            document.getElementById('activityLog').innerHTML = '<p class="text-muted">Workflow reset. Ready to start.</p>';
+            addActivity('Workflow reset');
+        }
+
+        function getIcon(index) {
+            const icons = ['database', 'download', 'tags', 'chart-line', 'lightbulb', 'brain', 'layer-group', 'ban', 'book'];
+            return icons[index];
+        }
+
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', () => {
+            loadStats();
+            addActivity('Dashboard initialized');
+        });
+    </script>
+</body>
+</html>

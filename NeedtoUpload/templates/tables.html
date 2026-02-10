@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Data Tables - Vulnerability Remediation Platform</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://cdn.datatables.net/1.11.5/css/dataTables.bootstrap5.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        .navbar {
+            background: rgba(0, 0, 0, 0.8) !important;
+            box-shadow: 0 2px 15px rgba(0, 0, 0, 0.3);
+        }
+        
+        .navbar-brand {
+            font-weight: 700;
+            font-size: 1.5rem;
+            color: #667eea !important;
+        }
+        
+        .container-main {
+            margin-top: 30px;
+            margin-bottom: 30px;
+        }
+        
+        .card {
+            border: none;
+            border-radius: 15px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            margin-bottom: 30px;
+        }
+        
+        .card-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 20px;
+            font-weight: 700;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .card-header h5 {
+            margin: 0;
+        }
+        
+        .table {
+            margin-bottom: 0;
+        }
+        
+        .table thead th {
+            background: #f8f9fa;
+            color: #2c3e50;
+            font-weight: 700;
+            border-top: 2px solid #667eea;
+        }
+        
+        .table tbody tr:hover {
+            background-color: #f8f9fa;
+        }
+        
+        .badge-pill {
+            padding: 8px 14px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+        
+        .badge-critical {
+            background-color: #e74c3c;
+        }
+        
+        .badge-high {
+            background-color: #f39c12;
+        }
+        
+        .badge-medium {
+            background-color: #2ecc71;
+        }
+        
+        .badge-status {
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+        
+        .tabs-section {
+            background: white;
+            border-radius: 15px;
+            padding: 0;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+        }
+        
+        .nav-tabs {
+            border-bottom: 2px solid #667eea;
+            background: #f8f9fa;
+            border-radius: 15px 15px 0 0;
+        }
+        
+        .nav-tabs .nav-link {
+            color: #2c3e50;
+            font-weight: 600;
+            border: none;
+        }
+        
+        .nav-tabs .nav-link.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+        }
+        
+        .tab-content {
+            padding: 20px;
+        }
+        
+        .dataTables_wrapper {
+            padding: 0;
+        }
+        
+        .footer {
+            background: rgba(0, 0, 0, 0.8);
+            color: #bbb;
+            padding: 20px;
+            text-align: center;
+            margin-top: 50px;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+        }
+        
+        .spinner-border {
+            color: #667eea;
+        }
+        
+        .stat-badge {
+            display: inline-block;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-weight: 600;
+            margin-left: 10px;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="/">
+                <i class="fas fa-shield-alt"></i> VulnOp Dashboard
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="/">Dashboard</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link active" href="/tables">Data Tables</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid container-main">
+        <div class="tabs-section">
+            <ul class="nav nav-tabs" role="tablist">
+                <li class="nav-item">
+                    <a class="nav-link active" id="vulns-tab" data-bs-toggle="tab" href="#vulns">
+                        <i class="fas fa-bug"></i> Vulnerabilities <span class="stat-badge" id="count-vulns">0</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" id="logs-tab" data-bs-toggle="tab" href="#logs">
+                        <i class="fas fa-history"></i> Remediation Logs <span class="stat-badge" id="count-logs">0</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" id="cases-tab" data-bs-toggle="tab" href="#cases">
+                        <i class="fas fa-exclamation-triangle"></i> Unresolved Cases <span class="stat-badge" id="count-cases">0</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" id="fixes-tab" data-bs-toggle="tab" href="#fixes">
+                        <i class="fas fa-wrench"></i> Historical Fixes <span class="stat-badge" id="count-fixes">0</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" id="blockers-tab" data-bs-toggle="tab" href="#blockers">
+                        <i class="fas fa-ban"></i> Blockers <span class="stat-badge" id="count-blockers">0</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" id="models-tab" data-bs-toggle="tab" href="#models">
+                        <i class="fas fa-brain"></i> ML Models <span class="stat-badge" id="count-models">0</span>
+                    </a>
+                </li>
+            </ul>
+
+            <div class="tab-content">
+                <!-- Vulnerabilities Table -->
+                <div id="vulns" class="tab-pane fade show active">
+                    <table class="table table-hover" id="vulnerabilitiesTable">
+                        <thead>
+                            <tr>
+                                <th>ServiceNow ID</th>
+                                <th>QID</th>
+                                <th>Asset Name</th>
+                                <th>CVSS Score</th>
+                                <th>Risk Score</th>
+                                <th>Status</th>
+                                <th>Urgent Risk</th>
+                                <th>Has Blocker</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+
+                <!-- Remediation Logs Table -->
+                <div id="logs" class="tab-pane fade">
+                    <table class="table table-hover" id="logsTable">
+                        <thead>
+                            <tr>
+                                <th>Action</th>
+                                <th>From Status</th>
+                                <th>To Status</th>
+                                <th>Details</th>
+                                <th>Performed By</th>
+                                <th>Created At</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+
+                <!-- Unresolved Cases Table -->
+                <div id="cases" class="tab-pane fade">
+                    <table class="table table-hover" id="casesTable">
+                        <thead>
+                            <tr>
+                                <th>Reason</th>
+                                <th>Details</th>
+                                <th>Escalation Required</th>
+                                <th>Created At</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+
+                <!-- Historical Fixes Table -->
+                <div id="fixes" class="tab-pane fade">
+                    <table class="table table-hover" id="fixesTable">
+                        <thead>
+                            <tr>
+                                <th>QID</th>
+                                <th>Solution Type</th>
+                                <th>Time to Fix (Hours)</th>
+                                <th>Asset Type</th>
+                                <th>Success</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+
+                <!-- Blockers Table -->
+                <div id="blockers" class="tab-pane fade">
+                    <table class="table table-hover" id="blockersTable">
+                        <thead>
+                            <tr>
+                                <th>Blocker Type</th>
+                                <th>Probability</th>
+                                <th>Details</th>
+                                <th>Resolved</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+
+                <!-- ML Models Table -->
+                <div id="models" class="tab-pane fade">
+                    <table class="table table-hover" id="modelsTable">
+                        <thead>
+                            <tr>
+                                <th>Model Name</th>
+                                <th>Version</th>
+                                <th>Accuracy</th>
+                                <th>Precision</th>
+                                <th>Recall</th>
+                                <th>F1 Score</th>
+                                <th>Active</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="footer">
+        <p>Vulnerability Operation Platform | Data Tables & Analysis | © 2026</p>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.datatables.net/1.11.5/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdn.datatables.net/1.11.5/js/dataTables.bootstrap5.min.js"></script>
+    <script>
+        let tables = {};
+
+        async function loadData() {
+            try {
+                // Load vulnerabilities
+                const vulnResponse = await fetch('/api/data/vulnerabilities');
+                const vulnerabilities = await vulnResponse.json();
+                populateVulnerabilities(vulnerabilities);
+                
+                // Load remediation logs
+                const logsResponse = await fetch('/api/data/remediation-logs');
+                const logs = await logsResponse.json();
+                populateLogs(logs);
+                
+                // Load unresolved cases
+                const casesResponse = await fetch('/api/data/unresolved-cases');
+                const cases = await casesResponse.json();
+                populateCases(cases);
+                
+                // Load historical fixes
+                const fixesResponse = await fetch('/api/data/historical-fixes');
+                const fixes = await fixesResponse.json();
+                populateFixes(fixes);
+                
+                // Load blockers
+                const blockersResponse = await fetch('/api/data/blockers');
+                const blockers = await blockersResponse.json();
+                populateBlockers(blockers);
+                
+                // Load ML models
+                const modelsResponse = await fetch('/api/data/ml-models');
+                const models = await modelsResponse.json();
+                populateModels(models);
+                
+                // Update counts
+                document.getElementById('count-vulns').textContent = vulnerabilities.length;
+                document.getElementById('count-logs').textContent = logs.length;
+                document.getElementById('count-cases').textContent = cases.length;
+                document.getElementById('count-fixes').textContent = fixes.length;
+                document.getElementById('count-blockers').textContent = blockers.length;
+                document.getElementById('count-models').textContent = models.length;
+            } catch (error) {
+                console.error('Error loading data:', error);
+            }
+        }
+
+        function populateVulnerabilities(data) {
+            const body = document.querySelector('#vulnerabilitiesTable tbody');
+            body.innerHTML = '';
+            
+            data.forEach(v => {
+                const row = `
+                    <tr>
+                        <td><strong>${v.servicenow_id}</strong></td>
+                        <td>${v.qid}</td>
+                        <td>${v.asset_name}</td>
+                        <td>
+                            <span class="badge badge-pill ${getCVSSColor(v.cvss_base_score)}">
+                                ${v.cvss_base_score}
+                            </span>
+                        </td>
+                        <td>${v.risk_score ? v.risk_score.toFixed(1) : 'N/A'}</td>
+                        <td><span class="badge badge-status badge-info">${v.status}</span></td>
+                        <td>${v.urgent_risk ? '<i class="fas fa-check text-danger"></i>' : '<i class="fas fa-times text-success"></i>'}</td>
+                        <td>${v.has_blocker ? '<i class="fas fa-check text-warning"></i>' : '<i class="fas fa-times text-success"></i>'}</td>
+                    </tr>
+                `;
+                body.insertAdjacentHTML('beforeend', row);
+            });
+
+            if (tables.vulnerabilities) tables.vulnerabilities.destroy();
+            tables.vulnerabilities = initDataTable('#vulnerabilitiesTable');
+        }
+
+        function populateLogs(data) {
+            const body = document.querySelector('#logsTable tbody');
+            body.innerHTML = '';
+            
+            data.forEach(l => {
+                const row = `
+                    <tr>
+                        <td><strong>${l.action}</strong></td>
+                        <td>${l.status_from || 'N/A'}</td>
+                        <td>${l.status_to || 'N/A'}</td>
+                        <td>${l.details}</td>
+                        <td>${l.performed_by}</td>
+                        <td>${new Date(l.created_at).toLocaleString()}</td>
+                    </tr>
+                `;
+                body.insertAdjacentHTML('beforeend', row);
+            });
+
+            if (tables.logs) tables.logs.destroy();
+            tables.logs = initDataTable('#logsTable');
+        }
+
+        function populateCases(data) {
+            const body = document.querySelector('#casesTable tbody');
+            body.innerHTML = '';
+            
+            data.forEach(c => {
+                const row = `
+                    <tr>
+                        <td><strong>${c.reason}</strong></td>
+                        <td>${c.details}</td>
+                        <td>${c.escalation_required ? '<span class="badge bg-danger">Yes</span>' : '<span class="badge bg-success">No</span>'}</td>
+                        <td>${new Date(c.created_at).toLocaleString()}</td>
+                    </tr>
+                `;
+                body.insertAdjacentHTML('beforeend', row);
+            });
+
+            if (tables.cases) tables.cases.destroy();
+            tables.cases = initDataTable('#casesTable');
+        }
+
+        function populateFixes(data) {
+            const body = document.querySelector('#fixesTable tbody');
+            body.innerHTML = '';
+            
+            data.forEach(f => {
+                const row = `
+                    <tr>
+                        <td><strong>${f.qid}</strong></td>
+                        <td>${f.solution_type}</td>
+                        <td>${f.time_to_fix_hours.toFixed(2)}</td>
+                        <td>${f.asset_type}</td>
+                        <td>${f.success ? '<span class="badge bg-success">Success</span>' : '<span class="badge bg-danger">Failed</span>'}</td>
+                    </tr>
+                `;
+                body.insertAdjacentHTML('beforeend', row);
+            });
+
+            if (tables.fixes) tables.fixes.destroy();
+            tables.fixes = initDataTable('#fixesTable');
+        }
+
+        function populateBlockers(data) {
+            const body = document.querySelector('#blockersTable tbody');
+            body.innerHTML = '';
+            
+            data.forEach(b => {
+                const row = `
+                    <tr>
+                        <td><strong>${b.blocker_type}</strong></td>
+                        <td>${b.blocker_probability.toFixed(2)}</td>
+                        <td>${b.blocker_details || 'N/A'}</td>
+                        <td>${b.resolved ? '<span class="badge bg-success">Yes</span>' : '<span class="badge bg-warning">No</span>'}</td>
+                    </tr>
+                `;
+                body.insertAdjacentHTML('beforeend', row);
+            });
+
+            if (tables.blockers) tables.blockers.destroy();
+            tables.blockers = initDataTable('#blockersTable');
+        }
+
+        function populateModels(data) {
+            const body = document.querySelector('#modelsTable tbody');
+            body.innerHTML = '';
+            
+            data.forEach(m => {
+                const row = `
+                    <tr>
+                        <td><strong>${m.model_name}</strong></td>
+                        <td>${m.version}</td>
+                        <td>${(m.accuracy * 100).toFixed(1)}%</td>
+                        <td>${(m.precision * 100).toFixed(1)}%</td>
+                        <td>${(m.recall * 100).toFixed(1)}%</td>
+                        <td>${(m.f1_score * 100).toFixed(1)}%</td>
+                        <td>${m.is_active ? '<span class="badge bg-success">Active</span>' : '<span class="badge bg-secondary">Inactive</span>'}</td>
+                    </tr>
+                `;
+                body.insertAdjacentHTML('beforeend', row);
+            });
+
+            if (tables.models) tables.models.destroy();
+            tables.models = initDataTable('#modelsTable');
+        }
+
+        function initDataTable(selector) {
+            return $(selector).DataTable({
+                responsive: true,
+                pageLength: 10,
+                lengthChange: true,
+                searching: true,
+                ordering: true
+            });
+        }
+
+        function getCVSSColor(score) {
+            if (score >= 9) return 'badge-critical';
+            if (score >= 7) return 'badge-high';
+            return 'badge-medium';
+        }
+
+        // Load data on page load
+        document.addEventListener('DOMContentLoaded', loadData);
+
+        // Refresh data every 5 seconds
+        setInterval(loadData, 5000);
+    </script>
+</body>
+</html>
